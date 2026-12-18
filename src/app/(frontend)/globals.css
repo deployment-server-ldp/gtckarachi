@@ -1,0 +1,189 @@
+@import 'tailwindcss';
+
+@source '../../components';
+@source '../../app/(frontend)';
+
+/* ── Design tokens ─────────────────────────────────────────── */
+@theme {
+  --font-sans: var(--font-poppins), ui-sans-serif, system-ui, sans-serif;
+
+  --color-ink: #111111;
+  --color-charcoal: #242424;
+  --color-graphite: #1a1a1a;
+  --color-smoke: #f5f5f5;
+  --color-ash: #8a8a8a;
+  --color-red: #c4161c;
+  --color-red-deep: #9a1015;
+  --color-red-glow: #ff2a31;
+  --color-line: rgba(17, 17, 17, 0.1);
+  --color-line-dark: rgba(255, 255, 255, 0.12);
+
+  --text-display: clamp(2.5rem, 4.9vw, 5.1rem);
+  --text-display--line-height: 0.98;
+  --text-h1: clamp(2.2rem, 4.6vw, 4.5rem);
+  --text-h1--line-height: 1.04;
+  --text-h2: clamp(1.9rem, 3.4vw, 3.25rem);
+  --text-h2--line-height: 1.08;
+  --text-h3: clamp(1.25rem, 1.8vw, 1.6rem);
+  --text-h3--line-height: 1.25;
+
+  --ease-premium: cubic-bezier(0.22, 1, 0.36, 1);
+  --container-site: 88rem;
+}
+
+/* ── Base ──────────────────────────────────────────────────── */
+@layer base {
+  html {
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    text-rendering: optimizeLegibility;
+    scroll-behavior: smooth;
+  }
+  body {
+    @apply bg-white text-ink font-sans;
+    overflow-x: clip;
+  }
+  ::selection {
+    background: var(--color-red);
+    color: #fff;
+  }
+  :focus-visible {
+    outline: 2px solid var(--color-red);
+    outline-offset: 3px;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    html { scroll-behavior: auto; }
+    *, *::before, *::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+    }
+  }
+}
+
+/* ── Utilities ─────────────────────────────────────────────── */
+@utility container-site {
+  width: 100%;
+  max-width: var(--container-site);
+  margin-inline: auto;
+  padding-inline: clamp(1.25rem, 4vw, 3rem);
+}
+
+@utility eyebrow {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.75rem;
+  font-size: 0.72rem;
+  font-weight: 600;
+  letter-spacing: 0.28em;
+  text-transform: uppercase;
+  &::before {
+    content: '';
+    width: 2rem;
+    height: 2px;
+    background: var(--color-red);
+  }
+}
+
+@utility grain {
+  position: relative;
+  &::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    opacity: 0.06;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+    mix-blend-mode: overlay;
+  }
+}
+
+@utility blueprint {
+  background-image:
+    linear-gradient(rgba(255, 255, 255, 0.045) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(255, 255, 255, 0.045) 1px, transparent 1px);
+  background-size: 64px 64px;
+}
+
+@utility blueprint-light {
+  background-image:
+    linear-gradient(rgba(17, 17, 17, 0.05) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(17, 17, 17, 0.05) 1px, transparent 1px);
+  background-size: 64px 64px;
+}
+
+@utility link-underline {
+  background-image: linear-gradient(currentColor, currentColor);
+  background-size: 0% 1px;
+  background-position: 0 100%;
+  background-repeat: no-repeat;
+  transition: background-size 0.4s var(--ease-premium);
+  &:hover { background-size: 100% 1px; }
+}
+
+/* Reveal-on-scroll (progressive enhancement: visible without JS) */
+.js [data-reveal] {
+  opacity: 0;
+  transform: translate3d(0, 28px, 0);
+  transition: opacity 0.9s var(--ease-premium), transform 0.9s var(--ease-premium);
+  transition-delay: var(--reveal-delay, 0ms);
+}
+.js [data-reveal].is-visible {
+  opacity: 1;
+  transform: none;
+}
+
+/* ── Rich text (prose) ─────────────────────────────────────── */
+.prose-gtk {
+  font-size: 1.0625rem;
+  line-height: 1.8;
+  color: #2b2b2b;
+}
+.prose-gtk > * + * { margin-top: 1.25em; }
+.prose-gtk h1, .prose-gtk h2, .prose-gtk h3, .prose-gtk h4, .prose-gtk h5, .prose-gtk h6 {
+  color: var(--color-ink);
+  font-weight: 600;
+  line-height: 1.2;
+  margin-top: 2em;
+  scroll-margin-top: 7rem;
+}
+.prose-gtk h1 { font-size: 2.25rem; }
+.prose-gtk h2 { font-size: 1.85rem; }
+.prose-gtk h3 { font-size: 1.45rem; }
+.prose-gtk h4 { font-size: 1.2rem; }
+.prose-gtk h5 { font-size: 1.05rem; }
+.prose-gtk h6 { font-size: 0.95rem; text-transform: uppercase; letter-spacing: 0.12em; }
+.prose-gtk a { color: var(--color-red); text-decoration: underline; text-underline-offset: 3px; }
+.prose-gtk a:hover { color: var(--color-red-deep); }
+.prose-gtk ul, .prose-gtk ol { padding-left: 1.4em; }
+.prose-gtk ul { list-style: none; }
+.prose-gtk ul > li { position: relative; }
+.prose-gtk ul > li::before { content: ''; position: absolute; left: -1.1em; top: 0.8em; width: 0.45em; height: 2px; background: var(--color-red); }
+.prose-gtk ol { list-style: decimal; }
+.prose-gtk ol > li::marker { color: var(--color-red); font-weight: 600; }
+.prose-gtk li + li { margin-top: 0.45em; }
+.prose-gtk blockquote { border-left: 3px solid var(--color-red); padding: 0.25em 0 0.25em 1.25em; font-size: 1.2rem; color: var(--color-ink); font-weight: 500; }
+.prose-gtk hr { border: 0; height: 1px; background: var(--color-line); margin: 3em 0; }
+.prose-gtk table { width: 100%; border-collapse: collapse; font-size: 0.95rem; display: block; overflow-x: auto; }
+.prose-gtk th, .prose-gtk td { border: 1px solid var(--color-line); padding: 0.7em 0.9em; text-align: left; vertical-align: top; }
+.prose-gtk th { background: var(--color-smoke); font-weight: 600; }
+.prose-gtk code { background: var(--color-smoke); padding: 0.1em 0.35em; border-radius: 3px; font-size: 0.9em; }
+.prose-gtk figure figcaption { font-size: 0.85rem; color: var(--color-ash); margin-top: 0.6em; }
+.prose-dark { color: rgba(255, 255, 255, 0.72); }
+.prose-dark h2, .prose-dark h3, .prose-dark h4 { color: #fff; }
+
+/* ── Hero / smoke ──────────────────────────────────────────── */
+@keyframes drift {
+  0% { transform: translate3d(-4%, 2%, 0) scale(1); }
+  50% { transform: translate3d(3%, -3%, 0) scale(1.08); }
+  100% { transform: translate3d(-4%, 2%, 0) scale(1); }
+}
+@keyframes rise {
+  from { transform: translate3d(0, 10%, 0); opacity: 0; }
+  to { transform: none; opacity: 1; }
+}
+@keyframes marquee {
+  to { transform: translate3d(-50%, 0, 0); }
+}
+.animate-drift { animation: drift 22s ease-in-out infinite; }
+.animate-marquee { animation: marquee 40s linear infinite; }
