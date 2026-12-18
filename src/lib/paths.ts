@@ -1,3 +1,5 @@
+import { siteUrl } from './siteUrl'
+
 /** Single source of truth for public URL structure. All paths end with a trailing slash. */
 export type DocRef =
   | { relationTo: 'pages' | 'services' | 'products' | 'posts' | 'continents' | 'countries'; value: unknown }
@@ -50,6 +52,6 @@ export const pathForDoc = (collection: string, doc: unknown): string | null => {
 }
 
 export const absoluteUrl = (path: string) => {
-  const base = (process.env.NEXT_PUBLIC_SERVER_URL || 'http://localhost:3000').replace(/\/$/, '')
+  const base = siteUrl()
   return path.startsWith('http') ? path : `${base}${path.startsWith('/') ? '' : '/'}${path}`
 }

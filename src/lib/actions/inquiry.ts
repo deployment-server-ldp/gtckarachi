@@ -4,6 +4,7 @@ import { createHmac, timingSafeEqual } from 'crypto'
 import { headers } from 'next/headers'
 
 import { getPayloadClient } from '../payload'
+import { siteUrl } from '../siteUrl'
 
 export type InquiryState = {
   status: 'idle' | 'success' | 'error'
@@ -106,7 +107,7 @@ export async function submitInquiry(_prev: InquiryState, form: FormData): Promis
           subject: `New business inquiry — ${values.companyName} (${values.country})`,
           html: `<h2>New business inquiry</h2><table cellpadding="6">${Object.entries(values)
             .map(([k, v]) => `<tr><th align="left">${esc(k)}</th><td>${esc(v).replace(/\n/g, '<br>')}</td></tr>`)
-            .join('')}</table><p><a href="${process.env.NEXT_PUBLIC_SERVER_URL}/admin/collections/inquiries">Open in CMS</a></p>`,
+            .join('')}</table><p><a href="${siteUrl()}/admin/collections/inquiries">Open in CMS</a></p>`,
         })
         .catch((err: unknown) => payload.logger.error({ err }, 'Inquiry notification email failed'))
     }

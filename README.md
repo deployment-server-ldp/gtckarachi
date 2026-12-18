@@ -191,7 +191,40 @@ npm run dev
 | `npm run seed` | Starter content |
 | `npm run test:e2e` | Smoke test suite against `BASE_URL` (default http://localhost:3000) |
 
-## 8. Production deployment
+## 8a. Deploying on Vercel
+
+The repo includes `vercel.json`. Its build command runs `payload migrate` and then `next build`, and it adds a daily cron for scheduled publishing.
+
+1. **Database:** Vercel cannot reach a database on your own computer. Create a hosted PostgreSQL database, e.g. Neon (Vercel → Storage → Neon) or Supabase. Copy its **pooled** connection string; it usually includes `?sslmode=require`.
+2. **Media storage:** go to Vercel → Storage → **Blob** → Create, then connect the store to this project. That adds `BLOB_READ_WRITE_TOKEN` automatically. Without it, uploads fail because Vercel's disk is read-only.
+3. **Environment variables:** set these in Vercel → Project → Settings → Environment Variables, for both Production and Preview.
+
+   | Name | Value |
+   |---|---|
+   | `PAYLOAD_SECRET` | `openssl rand -hex 32` |
+   | `PREVIEW_SECRET` | `openssl rand -hex 16` |
+   | `DATABASE_URL` | the hosted Postgres URL from step 1 |
+   | `NEXT_PUBLIC_SERVER_URL` | `https://your-domain.com` (optional; defaults to the project's production domain) |
+   | `CRON_SECRET` | any long random string |
+   | `SMTP_*` | optional, for inquiry emails |
+
+   The build stops with a clear message if `PAYLOAD_SECRET` or `DATABASE_URL` is missing.
+4. **Redeploy:** go to Deployments → ⋯ → Redeploy. The first build creates the database tables.
+5. **Seed once, from your computer, against the hosted database:**
+
+   ```bash
+   DATABASE_URL="<hosted-url>" PAYLOAD_SECRET="<same-secret>" SEED_ADMIN_EMAIL=you@yourdomain.com SEED_ADMIN_PASSWORD="<strong-password>" npm run seed
+   ```
+
+   Or skip this step and register the first account at `/admin`; it becomes Super Admin.
+
+**Vercel notes**
+- Hobby plans allow only daily crons, so a scheduled post can go live up to a day late. On Pro, change the schedule in `vercel.json` to `*/5 * * * *`.
+- Media uploads go straight from the browser to Blob, so Vercel's 4.5 MB request limit does not apply.
+- Preview deployments protected by Vercel Authentication skip CMS redirects. Production is unaffected.
+- Media uploaded to a local `./media` folder is not copied to Blob. Upload it again through the CMS.
+
+## 8. Production deployment (any Node server)
 
 The app is one Node process (Next.js + Payload). Any Node host with a persistent disk works: a VPS with PM2/systemd, Docker, Railway, Render, Fly, etc.
 

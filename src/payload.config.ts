@@ -1,5 +1,6 @@
 import { postgresAdapter } from '@payloadcms/db-postgres'
 import { nodemailerAdapter } from '@payloadcms/email-nodemailer'
+import { vercelBlobStorage } from '@payloadcms/storage-vercel-blob'
 import path from 'path'
 import { buildConfig } from 'payload'
 import sharp from 'sharp'
@@ -23,15 +24,46 @@ import { Homepage } from './globals/Homepage'
 import { LandingPages } from './globals/LandingPages'
 import { Footer, Header } from './globals/Navigation'
 import { SiteSettings } from './globals/SiteSettings'
+import { siteUrl } from './lib/siteUrl'
 import { migrations } from './migrations'
 
 const filename = fileURLToPath(import.meta.url)
 const dirname = path.dirname(filename)
 
-const serverURL = process.env.NEXT_PUBLIC_SERVER_URL || 'http://localhost:3000'
+const serverURL = siteUrl()
+const isProduction = process.env.NODE_ENV === 'production'
+const onVercel = Boolean(process.env.VERCEL)
 
-if (!process.env.PAYLOAD_SECRET && process.env.NODE_ENV === 'production') {
-  throw new Error('PAYLOAD_SECRET must be set in production.')
+// Fail early with an actionable message instead of a cryptic build error.
+const missing = isProduction
+  ? (['PAYLOAD_SECRET', 'DATABASE_URL'] as const).filter((key) => !process.env[key])
+  : []
+if (missing.length) {
+  throw new Error(
+    `Missing required environment variable(s): ${missing.join(', ')}. ` +
+      (onVercel
+        ? 'Add them in Vercel → Project → Settings → Environment Variables (Production and Preview), then redeploy.'
+        : 'Add them to your .env file or hosting environment.'),
+  )
+}
+
+// Origins allowed to call the API with cookies: the canonical URL plus Vercel deployment URLs.
+const trustedOrigins = Array.from(
+  new Set(
+    [
+      serverURL,
+      process.env.VERCEL_URL && `https://${process.env.VERCEL_URL}`,
+      process.env.VERCEL_BRANCH_URL && `https://${process.env.VERCEL_BRANCH_URL}`,
+    ].filter((v): v is string => Boolean(v)),
+  ),
+)
+
+// Vercel's filesystem is read-only, so uploads must go to Vercel Blob there.
+const blobToken = process.env.BLOB_READ_WRITE_TOKEN
+if (onVercel && !blobToken) {
+  console.warn(
+    '[gtk] BLOB_READ_WRITE_TOKEN is not set: media uploads will fail on Vercel. Create a Blob store and connect it to the project.',
+  )
 }
 
 const email = process.env.SMTP_HOST
@@ -90,17 +122,28 @@ export default buildConfig({
   db: postgresAdapter({
     pool: {
       connectionString: process.env.DATABASE_URL || '',
-      max: Number(process.env.DATABASE_POOL_MAX || 10),
+      // Serverless functions each hold their own pool, so keep it small on Vercel.
+      max: Number(process.env.DATABASE_POOL_MAX || (onVercel ? 3 : 10)),
     },
     // Development: schema is pushed automatically. Production: run migrations.
-    push: process.env.NODE_ENV !== 'production' && process.env.PAYLOAD_DB_PUSH !== 'false',
+    push: !isProduction && process.env.PAYLOAD_DB_PUSH !== 'false',
     prodMigrations: migrations,
     migrationDir: path.resolve(dirname, 'migrations'),
   }),
   sharp,
   email,
-  cors: [serverURL],
-  csrf: [serverURL],
+  cors: trustedOrigins,
+  csrf: trustedOrigins,
+  plugins: blobToken
+    ? [
+        vercelBlobStorage({
+          collections: { media: true },
+          token: blobToken,
+          // Upload straight from the browser: Vercel functions reject bodies over 4.5 MB.
+          clientUploads: true,
+        }),
+      ]
+    : [],
   upload: {
     limits: { fileSize: 15 * 1024 * 1024 }, // 15 MB
   },
@@ -108,8 +151,15 @@ export default buildConfig({
   jobs: {
     // Runs scheduled publish/unpublish jobs once a minute on long-running servers.
     autoRun: [{ cron: '* * * * *', queue: 'default', limit: 20 }],
-    shouldAutoRun: () => process.env.PAYLOAD_DISABLE_JOBS !== 'true',
-    access: { run: ({ req }) => Boolean(req.user) },
+    // Serverless hosts have no long-running process: Vercel Cron calls /api/payload-jobs/run instead.
+    shouldAutoRun: () => !onVercel && process.env.PAYLOAD_DISABLE_JOBS !== 'true',
+    access: {
+      run: ({ req }) => {
+        if (req.user) return true
+        const cronSecret = process.env.CRON_SECRET
+        return Boolean(cronSecret) && req.headers.get('authorization') === `Bearer ${cronSecret}`
+      },
+    },
   },
   typescript: { outputFile: path.resolve(dirname, 'payload-types.ts') },
   telemetry: false,
