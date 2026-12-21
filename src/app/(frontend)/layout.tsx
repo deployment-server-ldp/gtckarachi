@@ -4,6 +4,8 @@ import { Poppins } from 'next/font/google'
 import Link from 'next/link'
 import type { ReactNode } from 'react'
 
+import { ExperienceLayer } from '@/components/experience/ExperienceLayer'
+import { Intro } from '@/components/experience/Intro'
 import { Analytics } from '@/components/layout/Analytics'
 import { Footer } from '@/components/layout/Footer'
 import { Header } from '@/components/layout/Header'
@@ -50,9 +52,11 @@ export async function generateMetadata(): Promise<Metadata> {
 export default async function FrontendLayout({ children }: { children: ReactNode }) {
   const settings = await getSettings()
   const { isEnabled: preview } = await draftMode()
+  const xp = settings.experience
   return (
-    <html lang="en" className={poppins.variable}>
+    <html lang="en" className={poppins.variable} suppressHydrationWarning>
       <body>
+        {xp?.intro !== false && !preview && <Intro siteName={settings.siteName} tagline={xp?.introTagline} />}
         <a href="#main" className="sr-only z-[100] rounded bg-red px-4 py-2 text-white focus:not-sr-only focus:fixed focus:left-4 focus:top-4">
           Skip to content
         </a>
@@ -67,6 +71,7 @@ export default async function FrontendLayout({ children }: { children: ReactNode
         <Footer />
         <WhatsAppFab href={settings.whatsappUrl} />
         <RevealProvider />
+        <ExperienceLayer smoothScroll={xp?.smoothScroll !== false} customCursor={xp?.customCursor !== false} />
         <JsonLd data={graph(organizationSchema(settings), websiteSchema(settings))} />
         <Analytics ga={settings.gaMeasurementId} gtm={settings.gtmId} />
       </body>

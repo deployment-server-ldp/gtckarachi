@@ -11,13 +11,38 @@ import 'dotenv/config'
 import { convertMarkdownToLexical, editorConfigFactory } from '@payloadcms/richtext-lexical'
 import type { Payload } from 'payload'
 import { getPayload } from 'payload'
+import pg from 'pg'
 
 import { fullEditor } from '../fields/richText'
-import config from '../payload.config'
 
 const ctx = { skipRevalidate: true }
 
+/**
+ * A database that is managed by migrations (e.g. production or Vercel) must never be schema-pushed:
+ * Payload would then flag it as a dev database and block the next deployment's migrations.
+ * So the seed only allows dev push on a database that has no applied migrations.
+ */
+async function guardSchemaPush() {
+  if (process.env.PAYLOAD_DB_PUSH === 'false' || process.env.NODE_ENV === 'production') return
+  const client = new pg.Client({ connectionString: process.env.DATABASE_URL })
+  try {
+    await client.connect()
+    const res = await client.query<{ n: number }>('select count(*)::int as n from payload_migrations where batch > 0')
+    if (res.rows[0]?.n > 0) {
+      process.env.PAYLOAD_DB_PUSH = 'false'
+      console.log('Database is managed by migrations: schema push disabled for this seed run.')
+    }
+  } catch {
+    /* no migrations table yet: a fresh development database */
+  } finally {
+    await client.end().catch(() => {})
+  }
+}
+
 async function main() {
+  await guardSchemaPush()
+  // Imported after the guard, because the config reads PAYLOAD_DB_PUSH when it loads.
+  const { default: config } = await import('../payload.config')
   const payload = await getPayload({ config })
   const editorConfig = await editorConfigFactory.fromEditor({ config: payload.config, editor: fullEditor })
   const md = (markdown: string) => convertMarkdownToLexical({ editorConfig, markdown: markdown.trim() })
@@ -562,6 +587,14 @@ Brand names, logos and product artwork shown on this website belong to their res
       heroText: 'Manufacturing capabilities, private label solutions and custom packaging from our Pakistan facility.',
       heroPrimaryLabel: 'Discuss Your Manufacturing Requirements',
       heroSecondaryLabel: 'Explore Our Capabilities',
+      marqueeItems: [
+        { text: 'Private Label' },
+        { text: 'OEM Manufacturing' },
+        { text: 'Contract Manufacturing' },
+        { text: 'Custom Packaging' },
+      ],
+      manifesto:
+        'We manufacture for *brand owners, distributors and licensed businesses* — turning agreed specifications and approved artwork into *finished production*, with packaging and documentation coordinated from Karachi.',
       introEyebrow: 'Who we are',
       introHeading: 'Your Manufacturing Partner in Pakistan',
       introBody: md(`General Tobacco Karachi is a cigarette manufacturing company based in Karachi, Pakistan, working with international B2B clients.\n\nWe support brand owners, distributors and licensed businesses with private label, OEM and contract manufacturing, together with custom packaging and export documentation coordination.`),

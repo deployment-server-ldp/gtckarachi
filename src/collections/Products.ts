@@ -65,6 +65,20 @@ export const Products: CollectionConfig = {
               fields: [{ name: 'image', type: 'upload', relationTo: 'media', required: true }],
             },
             {
+              name: 'presentation3d',
+              label: '3D presentation',
+              type: 'select',
+              defaultValue: 'photo',
+              options: [
+                { label: 'Photo — show the uploaded image as-is on a floating plate', value: 'photo' },
+                { label: 'Pack — place flat front-of-pack artwork on a 3D pack', value: 'pack' },
+              ],
+              admin: {
+                description:
+                  'Choose “Pack” only when the main image is flat, front-facing artwork. The image itself is never altered; the pack is sized to its proportions.',
+              },
+            },
+            {
               name: 'accentColor',
               type: 'text',
               defaultValue: '#C4161C',

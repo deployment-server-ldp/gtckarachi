@@ -7,6 +7,9 @@ import { useEffect, useRef, useState, useSyncExternalStore } from 'react'
 
 import { cn } from '@/lib/utils'
 
+import type { PackSceneHandle } from '../three/packScene'
+
+import { SplitText } from '../ui/SplitText'
 import { Smoke } from './Smoke'
 
 export type HeroProduct = {
@@ -17,6 +20,7 @@ export type HeroProduct = {
   accent: string
   tagline?: string | null
   image: { url: string; alt: string } | null
+  presentation: 'photo' | 'pack'
 }
 
 type Props = {
@@ -29,6 +33,7 @@ type Props = {
   secondaryHref: string
   products: HeroProduct[]
   background?: { url: string; alt: string } | null
+  webgl: boolean
 }
 
 type Mode = 'static' | 'scroll' | 'swipe'
@@ -83,6 +88,37 @@ export const HeroScroll = (props: Props) => {
   const mode = useHeroMode(products.length)
   const count = Math.max(products.length, 1)
   const current = products[active] ?? products[0]
+  const canvasRef = useRef<HTMLCanvasElement>(null)
+  const sceneRef = useRef<PackSceneHandle | null>(null)
+  const [gl, setGl] = useState(false)
+  const use3D = mode === 'scroll' && props.webgl
+
+  // WebGL stage (desktop): three.js is loaded on demand, only when it will be used.
+  useEffect(() => {
+    if (!use3D || !canvasRef.current) return
+    let disposed = false
+    ;(async () => {
+      const mod = await import('../three/packScene')
+      if (disposed || !canvasRef.current || !mod.supportsWebGL()) return
+      sceneRef.current = mod.createPackScene(
+        canvasRef.current,
+        products.map((p) => ({ name: p.name, series: p.series, accent: p.accent, image: p.image, presentation: p.presentation })),
+        { mode: 'carousel', quality: (navigator.hardwareConcurrency ?? 8) >= 6 ? 'high' : 'low' },
+      )
+      setGl(true)
+    })()
+    const onMove = (e: PointerEvent) => {
+      sceneRef.current?.setPointer((e.clientX / window.innerWidth) * 2 - 1, -((e.clientY / window.innerHeight) * 2 - 1))
+    }
+    window.addEventListener('pointermove', onMove, { passive: true })
+    return () => {
+      disposed = true
+      window.removeEventListener('pointermove', onMove)
+      sceneRef.current?.dispose()
+      sceneRef.current = null
+      setGl(false)
+    }
+  }, [use3D, products])
 
   // Desktop scroll scene — GSAP is loaded on demand, only here.
   useEffect(() => {
@@ -99,6 +135,7 @@ export const HeroScroll = (props: Props) => {
 
       const render = () => {
         const v = state.v
+        sceneRef.current?.setProgress(v)
         packs.forEach((el, i) => {
           const d = i - v
           const ad = Math.min(Math.abs(d), 3)
@@ -129,6 +166,7 @@ export const HeroScroll = (props: Props) => {
             scrub: 0.7,
             snap: count > 1 ? { snapTo: 1 / (count - 1), duration: { min: 0.2, max: 0.6 }, ease: 'power2.inOut' } : undefined,
             invalidateOnRefresh: true,
+            refreshPriority: 10, // first pin on the page: measure before later pins
           },
         })
         // Headline parallax
@@ -138,6 +176,9 @@ export const HeroScroll = (props: Props) => {
           scrollTrigger: { trigger: sectionRef.current, start: 'top top', end: 'bottom top', scrub: true },
         })
       }, sectionRef)
+      // Other pinned scenes may have been created first (they load asynchronously): re-measure in page order.
+      ScrollTrigger.sort()
+      ScrollTrigger.refresh()
       render()
     })()
     return () => {
@@ -198,8 +239,8 @@ export const HeroScroll = (props: Props) => {
           {props.eyebrow && (
             <p className="eyebrow mb-7 text-white/65" style={{ animation: 'rise 0.9s var(--ease-premium) both' }}>{props.eyebrow}</p>
           )}
-          <h1 className="text-display font-semibold tracking-[-0.035em]" style={{ animation: 'rise 1s var(--ease-premium) 0.05s both' }}>
-            {props.heading}
+          <h1 className="text-display font-semibold tracking-[-0.035em]">
+            <SplitText text={props.heading} mode="load" />
           </h1>
           {props.text && (
             <p className="mt-7 max-w-xl text-base leading-relaxed text-white/65 lg:text-lg" style={{ animation: 'rise 1s var(--ease-premium) 0.15s both' }}>
@@ -211,6 +252,7 @@ export const HeroScroll = (props: Props) => {
               href={props.whatsappUrl}
               target="_blank"
               rel="noopener noreferrer"
+              data-magnetic
               className="inline-flex min-h-14 items-center justify-center gap-3 rounded-[3px] bg-red px-7 text-sm font-medium shadow-[0_20px_50px_-15px_rgba(196,22,28,0.9)] transition-colors hover:bg-red-deep"
             >
               <MessageCircle className="size-4" aria-hidden /> {props.primaryLabel}
@@ -226,6 +268,24 @@ export const HeroScroll = (props: Props) => {
 
         {/* Stage */}
         <div className="relative z-10 lg:col-span-6">
+          {use3D && (
+            <Link
+              href={current?.href ?? '#'}
+              aria-label={current ? `${current.name} — view brand` : undefined}
+              tabIndex={-1}
+              data-cursor="View"
+              className={cn(
+                'absolute -inset-x-[30%] -inset-y-[18%] z-20 block transition-opacity duration-1000',
+                gl ? 'opacity-100' : 'pointer-events-none opacity-0',
+              )}
+            >
+              <canvas
+                ref={canvasRef}
+                className="h-full w-full [mask-image:radial-gradient(ellipse_50%_50%_at_center,black_62%,transparent_100%)]"
+                aria-hidden
+              />
+            </Link>
+          )}
           <div
             ref={trackRef}
             className={cn(
@@ -248,6 +308,7 @@ export const HeroScroll = (props: Props) => {
                     ? 'relative aspect-[5/7] w-[64%] shrink-0 snap-center sm:w-[44%]'
                     : 'absolute inset-y-0 left-[27%] w-[46%] will-change-transform',
                   mode === 'static' && i > 0 && 'opacity-0',
+                  gl && 'pointer-events-none !opacity-0',
                 )}
                 style={mode === 'scroll' ? { transformOrigin: '50% 60%' } : undefined}
               >
@@ -255,7 +316,7 @@ export const HeroScroll = (props: Props) => {
               </Link>
             ))}
             {/* floor reflection */}
-            {mode !== 'swipe' && <div className="pointer-events-none absolute -bottom-6 left-1/2 h-10 w-2/3 -translate-x-1/2 rounded-[50%] bg-black/70 blur-2xl" aria-hidden />}
+            {mode !== 'swipe' && !gl && <div className="pointer-events-none absolute -bottom-6 left-1/2 h-10 w-2/3 -translate-x-1/2 rounded-[50%] bg-black/70 blur-2xl" aria-hidden />}
           </div>
         </div>
       </div>

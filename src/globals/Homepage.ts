@@ -39,6 +39,19 @@ export const Homepage: GlobalConfig = {
               admin: { description: 'Leave empty to use products ticked “Feature in homepage hero”. 3–5 works best.' },
             },
             { name: 'heroBackground', label: 'Background image (optional)', type: 'upload', relationTo: 'media' },
+            {
+              name: 'marqueeItems',
+              label: 'Kinetic marquee words',
+              type: 'array',
+              admin: { description: 'Large scrolling words shown under the hero. Keep them factual (services, values).' },
+              fields: [{ name: 'text', type: 'text', required: true }],
+            },
+            {
+              name: 'manifesto',
+              label: 'Manifesto statement',
+              type: 'textarea',
+              admin: { description: 'One or two sentences, revealed word by word as visitors scroll. Wrap words in *asterisks* to highlight them in red.' },
+            },
           ],
         },
         {

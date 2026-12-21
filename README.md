@@ -45,7 +45,8 @@ The B2B corporate website for General Tobacco Karachi. It is built with **Next.j
 │   │   │   └── next/preview, next/exit-preview  (draft preview)
 │   │   ├── (payload)/             # /admin and /api (Payload)
 │   │   ├── sitemap.ts, robots.ts
-│   ├── components/                # layout/ (header, mega menus, footer), home/ (GSAP hero,
+│   ├── components/                # three/ (WebGL pack stage + globe), experience/ (cursor, intro,
+│   │                              # marquee, manifesto, galleries), layout/, home/ (GSAP hero,
 │   │                              # smoke canvas, sections), ui/, cards/, blocks/, forms/
 │   ├── lib/                       # data access, SEO metadata, JSON-LD builders, server actions
 │   ├── migrations/                # Production database migrations
@@ -172,6 +173,28 @@ Logins lock for 15 minutes after 5 failed attempts.
 - *Preview* opens the unpublished draft on the real site.
 - *Schedule publish* sets a future date; the job runner publishes it within a minute of that time.
 - Publishing or unpublishing anything refreshes the cached pages immediately.
+
+### Cinematic experience layer
+
+The visual layer is built with three.js, GSAP ScrollTrigger and Lenis. Each effect can be switched off in **Website Settings → Experience**.
+
+| Effect | Where | Notes |
+|---|---|---|
+| 3D product stage | Homepage hero (desktop) | Packs on a scroll-driven arc, with lighting in each product's accent colour, embers and fog. Click opens the product. |
+| 3D product viewer | Product pages | Drag to rotate. |
+| 3D export globe | Homepage export section | Dot-matrix earth with Karachi as HQ. The continent labels link to the continent pages; no trade routes are drawn. |
+| Kinetic marquee | Under the hero | Words come from Homepage → Hero → *Kinetic marquee words*, or from the service names if that list is empty. |
+| Manifesto | After the introduction | Lights up word by word on scroll. Wrap words in `*asterisks*` to highlight them in red. |
+| Pinned brand gallery | Homepage brands section | Scrolls sideways on desktop; swipes on touch screens. |
+| Stacking capability cards, split-word headings | Site-wide | Pure CSS and IntersectionObserver |
+| Custom cursor, magnetic buttons, smooth scroll | Desktop with a mouse | Never on touch screens |
+| Intro sequence | Once per browser session | Server-rendered with CSS, so it never blocks the page |
+
+**Product images in 3D.** Each product has a *3D presentation* setting:
+- **Photo** (default): the uploaded image is shown unaltered on a floating plate. Use this for photographs of packs, including PNGs with transparent backgrounds.
+- **Pack**: places flat front-of-pack artwork on a 3D pack sized to the image's own proportions. The artwork is drawn unlit, so its colours are exactly as uploaded.
+
+**Fallbacks.** With *prefers-reduced-motion*, without WebGL, or with JavaScript off, visitors get the server-rendered images, an SVG map and normal scrolling. three.js (about 140 KB gzip) is loaded only on pages and devices that use it.
 
 ## 7. Local development
 

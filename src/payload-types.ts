@@ -557,6 +557,10 @@ export interface Product {
       }[]
     | null;
   /**
+   * Choose “Pack” only when the main image is flat, front-facing artwork. The image itself is never altered; the pack is sized to its proportions.
+   */
+  presentation3d?: ('photo' | 'pack') | null;
+  /**
    * Hex colour used for lighting and accents around this product (hero and detail page), e.g. #C4161C.
    */
   accentColor?: string | null;
@@ -1636,6 +1640,7 @@ export interface ProductsSelect<T extends boolean = true> {
         image?: T;
         id?: T;
       };
+  presentation3d?: T;
   accentColor?: T;
   tagline?: T;
   excerpt?: T;
@@ -2083,6 +2088,19 @@ export interface Homepage {
    */
   heroProducts?: (number | Product)[] | null;
   heroBackground?: (number | null) | Media;
+  /**
+   * Large scrolling words shown under the hero. Keep them factual (services, values).
+   */
+  marqueeItems?:
+    | {
+        text: string;
+        id?: string | null;
+      }[]
+    | null;
+  /**
+   * One or two sentences, revealed word by word as visitors scroll. Wrap words in *asterisks* to highlight them in red.
+   */
+  manifesto?: string | null;
   introEyebrow?: string | null;
   introHeading?: string | null;
   introBody?: {
@@ -2672,6 +2690,16 @@ export interface SiteSetting {
    * Square PNG, at least 512×512.
    */
   favicon?: (number | null) | Media;
+  experience?: {
+    /**
+     * Desktop and capable devices only. Falls back to images when WebGL is unavailable.
+     */
+    webgl?: boolean | null;
+    smoothScroll?: boolean | null;
+    customCursor?: boolean | null;
+    intro?: boolean | null;
+    introTagline?: string | null;
+  };
   legalName?: string | null;
   shortDescription?: string | null;
   /**
@@ -2941,6 +2969,13 @@ export interface HomepageSelect<T extends boolean = true> {
   heroSecondaryLabel?: T;
   heroProducts?: T;
   heroBackground?: T;
+  marqueeItems?:
+    | T
+    | {
+        text?: T;
+        id?: T;
+      };
+  manifesto?: T;
   introEyebrow?: T;
   introHeading?: T;
   introBody?: T;
@@ -3290,6 +3325,15 @@ export interface SiteSettingsSelect<T extends boolean = true> {
   logo?: T;
   logoOnDark?: T;
   favicon?: T;
+  experience?:
+    | T
+    | {
+        webgl?: T;
+        smoothScroll?: T;
+        customCursor?: T;
+        intro?: T;
+        introTagline?: T;
+      };
   legalName?: T;
   shortDescription?: T;
   foundingYear?: T;

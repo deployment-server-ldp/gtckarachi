@@ -28,6 +28,40 @@ export const SiteSettings: GlobalConfig = {
           ],
         },
         {
+          label: 'Experience',
+          description: 'Cinematic effects. Each one switches off automatically for visitors who prefer reduced motion, and on low-power devices where noted.',
+          fields: [
+            {
+              name: 'experience',
+              type: 'group',
+              label: false,
+              fields: [
+                {
+                  name: 'webgl',
+                  label: '3D scenes (hero packs, product viewer, export globe)',
+                  type: 'checkbox',
+                  defaultValue: true,
+                  admin: { description: 'Desktop and capable devices only. Falls back to images when WebGL is unavailable.' },
+                },
+                { name: 'smoothScroll', label: 'Smooth inertial scrolling (desktop)', type: 'checkbox', defaultValue: true },
+                { name: 'customCursor', label: 'Custom cursor (mouse users only)', type: 'checkbox', defaultValue: true },
+                {
+                  name: 'intro',
+                  label: 'Intro animation (once per visit)',
+                  type: 'checkbox',
+                  defaultValue: true,
+                },
+                {
+                  name: 'introTagline',
+                  type: 'text',
+                  defaultValue: 'Manufacturing · Private Label · Export',
+                  admin: { condition: (_, s) => Boolean(s?.intro) },
+                },
+              ],
+            },
+          ],
+        },
+        {
           label: 'Company',
           description: 'Used across the website and in structured data. Enter verified details only.',
           fields: [

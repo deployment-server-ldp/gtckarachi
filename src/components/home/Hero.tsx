@@ -22,6 +22,7 @@ export const Hero = async ({ home }: { home: Homepage }) => {
       accent: p.accentColor || '#C4161C',
       tagline: p.tagline,
       image: img?.url ? { url: img.sizes?.large?.url || img.url, alt: img.alt || p.name } : null,
+      presentation: p.presentation3d === 'pack' ? 'pack' : 'photo',
     }
   })
   const bg = asMedia(home.heroBackground)
@@ -37,6 +38,7 @@ export const Hero = async ({ home }: { home: Homepage }) => {
       secondaryHref="#capabilities"
       products={products}
       background={bg?.url ? { url: bg.url, alt: bg.alt } : null}
+      webgl={settings.experience?.webgl !== false}
     />
   )
 }

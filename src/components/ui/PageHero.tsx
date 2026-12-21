@@ -5,6 +5,7 @@ import { cn } from '@/lib/utils'
 
 import { Breadcrumbs } from './Breadcrumbs'
 import { MediaImage } from './MediaImage'
+import { SplitText } from './SplitText'
 
 /** Dark editorial hero shared by inner pages. */
 export const PageHero = ({
@@ -51,8 +52,8 @@ export const PageHero = ({
       <div className={cn('grid gap-12', aside && 'lg:grid-cols-12 lg:items-end')}>
         <div className={cn(aside && 'lg:col-span-7')}>
           {eyebrow && <p className="eyebrow mb-7 text-white/65" style={{ animation: 'rise 0.9s var(--ease-premium) both' }}>{eyebrow}</p>}
-          <h1 className="max-w-5xl text-h1 font-semibold tracking-[-0.03em]" style={{ animation: 'rise 1s var(--ease-premium) 0.05s both' }}>
-            {heading}
+          <h1 className="max-w-5xl text-h1 font-semibold tracking-[-0.03em]">
+            <SplitText text={heading} mode="load" />
           </h1>
           {intro && (
             <p className="mt-8 max-w-2xl text-lg leading-relaxed text-white/65" style={{ animation: 'rise 1s var(--ease-premium) 0.15s both' }}>

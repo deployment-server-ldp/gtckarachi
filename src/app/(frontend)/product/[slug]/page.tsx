@@ -4,6 +4,8 @@ import Link from 'next/link'
 import { notFound } from 'next/navigation'
 
 import { ProductGrid, productSeries } from '@/components/cards/ProductCard'
+import { ProductViewer } from '@/components/experience/ProductViewer'
+import { SplitText } from '@/components/ui/SplitText'
 import { Breadcrumbs } from '@/components/ui/Breadcrumbs'
 import { CTASection } from '@/components/ui/CTASection'
 import { JsonLd } from '@/components/ui/JsonLd'
@@ -12,6 +14,7 @@ import { PackVisual } from '@/components/ui/PackVisual'
 import { RichText, lexicalToPlain } from '@/components/ui/RichText'
 import { paths } from '@/lib/paths'
 import { getPayloadClient, getSettings, isDraft, publishedWhere } from '@/lib/payload'
+import { asMedia } from '@/lib/utils'
 import { graph, productSchema } from '@/lib/schema'
 import { buildMetadata } from '@/lib/seo'
 import type { Product } from '@/payload-types'
@@ -76,6 +79,7 @@ export default async function ProductPage({ params }: Params) {
 
   const accent = p.accentColor || '#C4161C'
   const series = productSeries(p)
+  const mainImage = asMedia(p.image)
   const gallery = (p.gallery ?? []).map((g) => g.image).filter(Boolean)
   const specs = (p.specifications ?? []).map((s) => ({ label: s.label, value: s.value }))
   const inquiry = `${settings.whatsappUrl}?text=${encodeURIComponent(`Hello, I would like to discuss manufacturing for: ${p.name}`)}`
@@ -87,15 +91,26 @@ export default async function ProductPage({ params }: Params) {
         <div className="pointer-events-none absolute inset-0 blueprint opacity-50" aria-hidden />
         <div className="container-site relative grid gap-12 pb-20 pt-36 lg:grid-cols-12 lg:items-center lg:pb-28 lg:pt-44">
           <div className="lg:col-span-6">
-            <div className="relative mx-auto aspect-square max-w-xl">
-              <div className="absolute inset-x-[15%] bottom-[6%] h-6 rounded-[50%] bg-black/70 blur-xl" aria-hidden />
-              <PackVisual image={p.image} name={p.name} accent={accent} className="absolute inset-[6%]" sizes="(min-width:1024px) 45vw, 90vw" priority />
-            </div>
+            <ProductViewer
+              enabled={settings.experience?.webgl !== false}
+              pack={{
+                name: p.name,
+                series,
+                accent,
+                image: mainImage?.url ? { url: mainImage.sizes?.large?.url || mainImage.url } : null,
+                presentation: p.presentation3d === 'pack' ? 'pack' : 'photo',
+              }}
+            >
+              <div className="relative aspect-square">
+                <div className="absolute inset-x-[15%] bottom-[6%] h-6 rounded-[50%] bg-black/70 blur-xl" aria-hidden />
+                <PackVisual image={p.image} name={p.name} accent={accent} className="absolute inset-[6%]" sizes="(min-width:1024px) 45vw, 90vw" priority />
+              </div>
+            </ProductViewer>
           </div>
           <div className="lg:col-span-6">
             <Breadcrumbs items={[{ name: 'Our Brands', path: paths.brands() }, { name: p.name, path: paths.product(p.slug) }]} className="mb-10" />
             {series && <p className="text-xs font-semibold uppercase tracking-[0.3em]" style={{ color: accent }}>{series}</p>}
-            <h1 className="mt-4 text-h1 font-semibold tracking-[-0.03em]">{p.name}</h1>
+            <h1 className="mt-4 text-h1 font-semibold tracking-[-0.03em]"><SplitText text={p.name} mode="load" /></h1>
             {p.tagline && <p className="mt-5 text-xl text-white/70">{p.tagline}</p>}
             {p.excerpt && <p className="mt-6 max-w-xl leading-relaxed text-white/60">{p.excerpt}</p>}
             <div className="mt-10 flex flex-col gap-3 sm:flex-row">
