@@ -2,6 +2,7 @@
  * Seeds the CMS with the site structure and clearly-marked starter content.
  *   npm run seed            → creates content only where it does not exist yet (safe to re-run)
  *   SEED_RESET=true npm run seed → wipes seeded collections first (development only)
+ *   SEED_IF_EMPTY=true npm run seed → runs only when the database has no content yet (used by the Vercel build)
  *
  * Content principles: no invented certifications, capacities, customers, export destinations,
  * regulatory claims or product specifications. Unverified statistics are stored as hidden drafts.
@@ -44,6 +45,19 @@ async function main() {
   // Imported after the guard, because the config reads PAYLOAD_DB_PUSH when it loads.
   const { default: config } = await import('../payload.config')
   const payload = await getPayload({ config })
+
+  // SEED_IF_EMPTY=true (used by the Vercel build): seed only a brand-new, empty database, never one with content.
+  if (process.env.SEED_IF_EMPTY === 'true') {
+    const [services, home] = await Promise.all([
+      payload.count({ collection: 'services' }),
+      payload.findGlobal({ slug: 'homepage', depth: 0 }).catch(() => null),
+    ])
+    if (services.totalDocs > 0 || home?.heroHeading) {
+      payload.logger.info('Database already has content: starter seed skipped.')
+      process.exit(0)
+    }
+    payload.logger.info('Empty database: adding starter content.')
+  }
   const editorConfig = await editorConfigFactory.fromEditor({ config: payload.config, editor: fullEditor })
   const md = (markdown: string) => convertMarkdownToLexical({ editorConfig, markdown: markdown.trim() })
 

@@ -6,7 +6,8 @@ import { Fragment } from 'react'
  * - mode "reveal": words rise when the closest [data-reveal] parent scrolls into view
  * - mode "load": words rise on page load (above-the-fold heroes), CSS only
  */
-export const SplitText = ({ text, mode = 'reveal' }: { text: string; mode?: 'reveal' | 'load' }) => {
+export const SplitText = ({ text, mode = 'reveal' }: { text?: string | null; mode?: 'reveal' | 'load' }) => {
+  if (!text) return null
   const words = text.split(/\s+/).filter(Boolean)
   return (
     <span className={mode === 'load' ? 'split-load' : undefined}>

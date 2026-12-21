@@ -216,7 +216,7 @@ npm run dev
 
 ## 8a. Deploying on Vercel
 
-The repo includes `vercel.json`. Its build command runs `payload migrate` and then `next build`, and it adds a daily cron for scheduled publishing.
+The repo includes `vercel.json`. Its build command runs `payload migrate`, adds the starter content if the database is empty, and then runs `next build`, and it adds a daily cron for scheduled publishing.
 
 1. **Database:** Vercel cannot reach a database on your own computer. Create a hosted PostgreSQL database, e.g. Neon (Vercel → Storage → Neon) or Supabase. Copy its **pooled** connection string; it usually includes `?sslmode=require`.
 2. **Media storage:** go to Vercel → Storage → **Blob** → Create, then connect the store to this project. That adds `BLOB_READ_WRITE_TOKEN` automatically. Without it, uploads fail because Vercel's disk is read-only.
@@ -233,13 +233,7 @@ The repo includes `vercel.json`. Its build command runs `payload migrate` and th
 
    The build stops with a clear message if `PAYLOAD_SECRET` or `DATABASE_URL` is missing.
 4. **Redeploy:** go to Deployments → ⋯ → Redeploy. The first build creates the database tables.
-5. **Seed once, from your computer, against the hosted database:**
-
-   ```bash
-   DATABASE_URL="<hosted-url>" PAYLOAD_SECRET="<same-secret>" SEED_ADMIN_EMAIL=you@yourdomain.com SEED_ADMIN_PASSWORD="<strong-password>" npm run seed
-   ```
-
-   Or skip this step and register the first account at `/admin`; it becomes Super Admin.
+5. **Starter content is automatic.** On the first deploy, the build fills an empty database with the starter structure, using the same content as `npm run seed`. Later deploys skip this step because the database already has content. Open `/admin` and register the first account; it becomes Super Admin.
 
 **Vercel notes**
 - Hobby plans allow only daily crons, so a scheduled post can go live up to a day late. On Pro, change the schedule in `vercel.json` to `*/5 * * * *`.

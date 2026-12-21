@@ -6,7 +6,7 @@
 const SKIP_SCRIPT = `try{var d=document.documentElement;if(sessionStorage.getItem('gtk-intro')||matchMedia('(prefers-reduced-motion: reduce)').matches){d.classList.add('intro-skip')}else{sessionStorage.setItem('gtk-intro','1')}}catch(e){document.documentElement.classList.add('intro-skip')}`
 
 export const Intro = ({ siteName, tagline }: { siteName: string; tagline?: string | null }) => {
-  const words = siteName.split(' ')
+  const words = (siteName || 'General Tobacco Karachi').split(' ')
   return (
     <>
       <script dangerouslySetInnerHTML={{ __html: SKIP_SCRIPT }} />
